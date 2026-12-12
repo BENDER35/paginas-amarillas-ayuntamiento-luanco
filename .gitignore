@@ -1,0 +1,11 @@
+bin/
+dist/
+*.class
+java_linux/*.class
+windows_dotnet/bin/
+windows_dotnet/obj/
+*.exe
+*.jar
+*.zip
+*.sha256
+__pycache__/

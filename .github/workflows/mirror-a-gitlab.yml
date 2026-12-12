@@ -1,0 +1,49 @@
+name: Mirror GitHub -> GitLab
+
+# Mirror automatico: cada push (ramas y tags) en GitHub se replica en GitLab.
+# El sentido inverso lo hace .gitlab-ci.yml (GitLab -> GitHub).
+# Ambos comprueban si el destino ya esta actualizado, asi que no hay bucle.
+# Requiere el secreto GITLAB_MIRROR_TOKEN (PAT de GitLab con api + write_repository).
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["**"]
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Reflejar en GitLab
+        env:
+          GITLAB_MIRROR_TOKEN: ${{ secrets.GITLAB_MIRROR_TOKEN }}
+          GITLAB_REPO: ${{ vars.GITLAB_REPO }}
+        run: |
+          set -euo pipefail
+          REPO="${GITLAB_REPO:-BENDER_5000/paginas-amarillas-ayuntamiento-luanco}"
+          if [ -z "${GITLAB_MIRROR_TOKEN:-}" ]; then
+            echo "::error::Falta el secreto GITLAB_MIRROR_TOKEN en GitHub"
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote remove gitlab 2>/dev/null || true
+          git remote add gitlab "https://oauth2:${GITLAB_MIRROR_TOKEN}@gitlab.com/${REPO}.git"
+          for ref in $(git for-each-ref --format='%(refname)' refs/heads refs/tags); do
+            name="${ref#refs/heads/}"; name="${name#refs/tags/}"
+            local_sha=$(git rev-parse "$ref")
+            remote_sha=$(git ls-remote gitlab "$ref" | awk '{print $1}' || true)
+            if [ "$local_sha" = "$remote_sha" ]; then
+              echo "OK $ref ya esta en GitLab ($local_sha)"
+            else
+              echo "Empujando $ref -> GitLab ($remote_sha -> $local_sha)"
+              git push gitlab "$ref:$ref"
+            fi
+          done
+          echo "Mirror GitHub -> GitLab completado."

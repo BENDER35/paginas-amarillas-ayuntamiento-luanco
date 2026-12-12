@@ -1,0 +1,20 @@
+PAGINAS AMARILLAS DEL AYUNTAMIENTO DE LUANCO v1.0.0
+====================================================
+Buscador de contactos y personas de referencia del Ayuntamiento de Gozon (Luanco, Asturias).
+Datos oficiales consultados en https://www.ayto-gozon.org el 2026-12-12 (ver columna 'fuente' del CSV).
+
+LINUX (Java 17+):
+  ./paginas-amarillas-luanco.sh                 (menu interactivo)
+  ./paginas-amarillas-luanco.sh --buscar policia
+  ./paginas-amarillas-luanco.sh --persona "Jorge Suarez"
+  java -jar PaginasAmarillasAyuntamientoLuanco.jar --listar
+
+WINDOWS (.NET, exe autocontenido incluido):
+  buscar-luanco.cmd                             (menu interactivo)
+  buscar-luanco.cmd --buscar policia
+  PaginasAmarillasAyuntamientoLuanco.exe --persona "Jorge Suarez"
+  powershell -ExecutionPolicy Bypass -File buscar-luanco.ps1 --listar
+
+La busqueda ignora acentos y mayusculas. Sin resultados: codigo de salida 1.
+Guia didactica completa en Guia_espanol.md / Guia_english.md / Guia_euskera.md / Guia_bable.md
+Verifica la descarga con CHECKSUMS_SHA256.txt

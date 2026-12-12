@@ -1,0 +1,71 @@
+name: Espejo GitLab -> GitHub (programado)
+
+# Respaldo automatico del sentido GitLab -> GitHub:
+# - El inmediato es el job mirror-a-github de .gitlab-ci.yml.
+# - Este workflow corre cada 15 minutos (y a mano con workflow_dispatch)
+#   por si la cuota de runners de GitLab CI esta agotada.
+# - Solo refleja referencias en las que GitLab va POR DELANTE (fast-forward
+#   o referencia nueva). Si hay divergencia no toca nada: el sentido
+#   GitHub -> GitLab o una sincronizacion manual lo resuelven. Sin bucles:
+#   nunca crea commits.
+# Requiere el secreto GITLAB_MIRROR_TOKEN (lectura de GitLab).
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  espejo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Reflejar GitLab -> GitHub (solo fast-forward)
+        env:
+          GITLAB_MIRROR_TOKEN: ${{ secrets.GITLAB_MIRROR_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GITLAB_MIRROR_TOKEN:-}" ]; then
+            echo "::error::Falta el secreto GITLAB_MIRROR_TOKEN en GitHub"; exit 1
+          fi
+          git remote remove gitlab 2>/dev/null || true
+          git remote add gitlab "https://oauth2:${GITLAB_MIRROR_TOKEN}@gitlab.com/BENDER_5000/paginas-amarillas-ayuntamiento-luanco.git"
+          git fetch gitlab '+refs/heads/*:refs/remotes/gitlab/*' || { echo "No se pudo leer GitLab"; exit 1; }
+
+          echo "== Ramas =="
+          for br in $(git for-each-ref --format='%(refname:strip=3)' refs/remotes/gitlab); do
+            gl_sha=$(git rev-parse "gitlab/$br")
+            gh_sha=$(git rev-parse "origin/$br" 2>/dev/null || echo "")
+            if [ -z "$gh_sha" ]; then
+              echo "GitHub no tiene la rama $br: creandola desde GitLab ($gl_sha)"
+              git push origin "gitlab/$br:refs/heads/$br"
+            elif [ "$gl_sha" = "$gh_sha" ]; then
+              echo "OK $br sincronizada ($gl_sha)"
+            elif git merge-base --is-ancestor "$gh_sha" "$gl_sha"; then
+              echo "GitLab va por delante en $br: fast-forward en GitHub"
+              git push origin "gitlab/$br:refs/heads/$br"
+            else
+              echo "AVISO $br diverge (GitHub=$gh_sha GitLab=$gl_sha): no se toca, resolver con scripts/mirror_sync.sh"
+            fi
+          done
+
+          echo "== Tags =="
+          git fetch gitlab '+refs/tags/*:refs/tags/gitlab-*' || true
+          for t in $(git tag -l 'gitlab-*'); do
+            name="${t#gitlab-}"; gl_sha=$(git rev-parse "$t")
+            gh_sha=$(git rev-parse "refs/tags/$name" 2>/dev/null || echo "")
+            if [ -z "$gh_sha" ]; then
+              echo "Tag $name solo en GitLab: creandolo en GitHub"
+              git push origin "$t:refs/tags/$name"
+            elif [ "$gl_sha" = "$gh_sha" ]; then
+              echo "OK tag $name sincronizado"
+            else
+              echo "AVISO tag $name difiere entre GitLab y GitHub: no se fuerza"
+            fi
+          done
+          echo "Espejo programado GitLab -> GitHub completado."
