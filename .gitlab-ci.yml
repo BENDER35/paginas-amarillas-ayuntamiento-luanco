@@ -26,8 +26,11 @@ mirror-a-github:
     git fetch origin '+refs/heads/*:refs/remotes/origin/*' '+refs/tags/*:refs/tags/*' || git fetch --tags
     FAIL=0
     for ref in $(git for-each-ref --format='%(refname)' refs/heads refs/tags); do
-      local_sha=$(git rev-parse "$ref")
-      remote_sha=$(git ls-remote github "$ref" | awk '{print $1}' || true)
+      # Commits "peeled": en tags anotados ls-remote devuelve el objeto tag, no el commit.
+      local_sha=$(git rev-parse "$ref^{commit}")
+      remote_lines=$(git ls-remote github "$ref" "$ref^{}" || true)
+      remote_sha=$(printf '%s\n' "$remote_lines" | awk '$2 ~ /\^\{\}$/ {s=$1} END {if (s) print s}')
+      if [ -z "$remote_sha" ]; then remote_sha=$(printf '%s\n' "$remote_lines" | awk 'NR==1 {print $1}'); fi
       if [ "$local_sha" = "$remote_sha" ]; then
         echo "OK $ref ya esta en GitHub ($local_sha)"
       else

@@ -36,9 +36,12 @@ jobs:
           git remote remove gitlab 2>/dev/null || true
           git remote add gitlab "https://oauth2:${GITLAB_MIRROR_TOKEN}@gitlab.com/${REPO}.git"
           for ref in $(git for-each-ref --format='%(refname)' refs/heads refs/tags); do
-            name="${ref#refs/heads/}"; name="${name#refs/tags/}"
-            local_sha=$(git rev-parse "$ref")
-            remote_sha=$(git ls-remote gitlab "$ref" | awk '{print $1}' || true)
+            # Comparar commits "peeled": un tag anotado apunta a un objeto tag
+            # distinto del commit; rev-parse local da el commit y ls-remote el objeto.
+            local_sha=$(git rev-parse "$ref^{commit}")
+            remote_lines=$(git ls-remote gitlab "$ref" "$ref^{}" || true)
+            remote_sha=$(printf '%s\n' "$remote_lines" | awk '$2 ~ /\^\{\}$/ {s=$1} END {if (s) print s}' )
+            if [ -z "$remote_sha" ]; then remote_sha=$(printf '%s\n' "$remote_lines" | awk 'NR==1 {print $1}'); fi
             if [ "$local_sha" = "$remote_sha" ]; then
               echo "OK $ref ya esta en GitLab ($local_sha)"
             else
