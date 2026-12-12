@@ -197,7 +197,6 @@ static List<Contacto> Cargar(string? explicito)
         dir = dir.Parent;
     }
     string? exeDir = AppContext.BaseDirectory;
-    if (string.IsNullOrEmpty(exeDir)) exeDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
     if (!string.IsNullOrEmpty(exeDir))
     {
         candidatas.Add(Path.Combine(exeDir, "datos", "contactos.csv"));
