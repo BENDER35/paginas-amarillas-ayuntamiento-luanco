@@ -101,3 +101,20 @@ Luankoko Udalaren Orri Horiak (Gozón, Asturias): udal kontaktuen eta erreferent
 
 ### Bable / Asturianu (resumen)
 Páxines marielles del conceyu de Lluanco (Gozón, Asturies): buscador oficial de contautos y persones de referencia, ensin internet. **Linux/Java** y **Windows/.NET**. Guía completa en bable: [Guia_bable.md](Guia_bable.md).
+
+<!-- PLATAFORMAS:INICIO -->
+## Plataformas: Windows · Android (APK) · Termux y espejo GitHub <-> GitLab
+
+| Plataforma | Versión en este repo | Uso |
+|---|---|---|
+| Linux | Programa principal del repo (`paginas-amarillas-luanco.sh`) | Ejecuta el programa como indica el README principal |
+| Windows | `windows/paginas-amarillas-ayuntamiento-luanco.cmd` / `windows/paginas-amarillas-ayuntamiento-luanco.ps1`, o el proyecto .NET: `windows_dotnet/PaginasAmarillasAyuntamientoLuanco.csproj` | `powershell -ExecutionPolicy Bypass -File windows\paginas-amarillas-ayuntamiento-luanco.ps1 --list` · `windows\paginas-amarillas-ayuntamiento-luanco.cmd` |
+| Android (APK) | `android/paginas-amarillas-ayuntamiento-luanco.apk` (WebView + puente a Termux) | Instala el APK y pulsa «Ejecutar en Termux» (requiere Termux de F-Droid) |
+| Termux | `termux/paginas-amarillas-ayuntamiento-luanco.sh` | `bash termux/paginas-amarillas-ayuntamiento-luanco.sh --install` · `bash termux/paginas-amarillas-ayuntamiento-luanco.sh --list` · `bash termux/paginas-amarillas-ayuntamiento-luanco.sh --run 1` |
+
+- **Espejo bidireccional automático:** GitHub: https://github.com/BENDER35/paginas-amarillas-ayuntamiento-luanco · GitLab: https://gitlab.com/BENDER_5000/paginas-amarillas-ayuntamiento-luanco
+- GitLab → GitHub: *push mirror* nativo de GitLab (Settings → Repository → Mirroring) + respaldo `mirror-pull-gitlab.yml`.
+- GitHub → GitLab: workflow `mirror-to-gitlab.yml` + `scripts/mirror.sh --to gitlab` (sin `--force`; si diverge, avisa).
+- Verificar sin escribir: `bash scripts/mirror.sh --to gitlab --verify` y `bash scripts/mirror.sh --to github --verify`.
+- Detalle completo y comandos de compilación: [`PLATAFORMAS.md`](PLATAFORMAS.md).
+<!-- PLATAFORMAS:FIN -->
